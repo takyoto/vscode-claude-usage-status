@@ -57,7 +57,7 @@ Click the status bar item to fetch right away. If the minimum interval has not p
 ## Notes
 
 - **Rate limits**: fetching usage is rate limited, and the limit is not published. If you hit it, the `/usage` command in Claude Code itself may also stop showing usage for a while, so do not set the minimum interval too short.
-- **Depends on the `/usage` output text**: the extension parses the English text printed by `/usage`. If a Claude Code update changes the wording, the status bar will keep showing `-`.
+- **Depends on the `/usage` output text**: the extension parses the English text printed by `/usage`. If a Claude Code update changes the wording, the usage stops updating and the tooltip shows a "Could not read the usage" error.
 - **Tested on**: Windows 11, VS Code 1.148.0, Claude Code 2.1.332. Not tested on macOS or Linux.
 
 ## Uninstall
