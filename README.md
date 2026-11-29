@@ -1,27 +1,29 @@
 # Claude Usage Status
 
-Claude Code の使用率（5時間枠・週）を、VS Code のステータスバーに表示する拡張機能です。
+English | [日本語](README_ja.md)
 
-ステータスバーの右下に `5h 17% · 7d 7%` のように表示されます。
+A VS Code extension that shows your Claude Code plan usage (5-hour and weekly limits) in the status bar.
+
+It appears in the bottom-right of the status bar like `5h 17% · 7d 7%`.
 
 > [!NOTE]
-> Anthropic 公式の拡張機能ではありません。個人が作った非公式のツールです。
+> This is not an official Anthropic extension. It is an unofficial tool made by an individual.
 
-## 特徴
+## Features
 
-- **トークンを消費しない**：Claude Code に組み込まれた `/usage` コマンド（`claude -p "/usage"`）で取得します
-- **ログイン情報を読まない**：取得は `claude` コマンドに任せます
-- Claude Code を CLI で使っていても、VS Code 拡張機能で使っていても表示できます
-- Claude Code が動いたとき（`~/.claude/projects/` の会話ログが更新されたとき）だけ取得します
-- 取得は**最短でも10分に1回**です（設定で変更できます）
+- **No token usage**: usage is fetched with the built-in `/usage` command of Claude Code (`claude -p "/usage"`)
+- **Never reads your credentials**: fetching is left to the `claude` command
+- Works whether you use Claude Code in the CLI or in the VS Code extension
+- Fetches only when Claude Code has been active (when a conversation log under `~/.claude/projects/` is updated)
+- Fetches **at most once every 10 minutes** (configurable)
 
-## 必要なもの
+## Requirements
 
-- VS Code 1.85 以降
-- Claude Code（`claude` コマンド）に、claude.ai のサブスクリプション（Pro・Max など）でログインしていること
-- パッケージするときだけ Node.js（`npx` を使います）
+- VS Code 1.85 or later
+- Claude Code (the `claude` command), signed in with a claude.ai subscription (Pro, Max, etc.)
+- Node.js, only for packaging (uses `npx`)
 
-## インストール
+## Install
 
 ```powershell
 git clone https://github.com/takyoto/vscode-claude-usage-status.git
@@ -30,37 +32,37 @@ npx --yes @vscode/vsce@3.6.0 package
 code --install-extension claude-usage-status-0.0.1.vsix
 ```
 
-インストールしたら、コマンドパレットで「Developer: Reload Window」を実行してください。
+After installing, run "Developer: Reload Window" from the Command Palette.
 
-## 設定
+## Settings
 
-| 設定 | デフォルト | 内容 |
+| Setting | Default | Description |
 |---|---|---|
-| `claudeUsageStatus.minIntervalMinutes` | 10 | 取得の最短間隔（分） |
-| `claudeUsageStatus.warnPercent` | 80 | 5時間枠か週の使用率がこの値（%）以上で、警告色にする |
-| `claudeUsageStatus.claudePath` | `claude` | `claude` コマンドのパス |
+| `claudeUsageStatus.minIntervalMinutes` | 10 | Minimum interval between fetches (minutes) |
+| `claudeUsageStatus.warnPercent` | 80 | Show a warning color when the 5-hour or weekly usage is at or above this percentage |
+| `claudeUsageStatus.claudePath` | `claude` | Path to the `claude` command |
 
-ステータスバーの表示をクリックすると、その場で取得します（前回の取得から最短間隔が経っていないときは、残り時間を表示します）。
+Click the status bar item to fetch right away. If the minimum interval has not passed since the last fetch, it shows the remaining time instead.
 
-## しくみ
+## How it works
 
-1. `~/.claude/projects/` の会話ログ（`.jsonl`）の更新を監視する
-2. 書き込みが15秒止まったら、`claude -p "/usage" --output-format json --no-session-persistence` を実行する
-3. 出力の `Current session: 17% used · resets ...` と `Current week (all models): 7% used · resets ...` から使用率を読み取る
-4. 結果と実行時刻を拡張機能の保存場所（`globalStorageUri`）の `state.json` に書く（ウィンドウが複数あっても共有される）
+1. Watch conversation logs (`.jsonl`) under `~/.claude/projects/` for updates
+2. After writes have stopped for 15 seconds, run `claude -p "/usage" --output-format json --no-session-persistence`
+3. Read the usage from `Current session: 17% used · resets ...` and `Current week (all models): 7% used · resets ...` in the output
+4. Save the result and the run time to `state.json` in the extension's storage (`globalStorageUri`), shared across VS Code windows
 
-## 注意
+## Notes
 
-- **取得回数の制限**：使用率の取得には回数の制限があり、上限は公開されていません。制限にかかると Claude Code 本体の `/usage` も見られなくなる可能性があるので、最短間隔は短くしすぎないでください。
-- **`/usage` の文言に依存**：`/usage` が出力する英語の文章を読み取っています。Claude Code のバージョンアップで文言が変わると、表示が `-` のままになります。
-- **動作確認**：Windows 11、VS Code 1.148.0、Claude Code 2.1.332 で確認しています。macOS・Linux では未確認です。
+- **Rate limits**: fetching usage is rate limited, and the limit is not published. If you hit it, the `/usage` command in Claude Code itself may also stop showing usage for a while, so do not set the minimum interval too short.
+- **Depends on the `/usage` output text**: the extension parses the English text printed by `/usage`. If a Claude Code update changes the wording, the status bar will keep showing `-`.
+- **Tested on**: Windows 11, VS Code 1.148.0, Claude Code 2.1.332. Not tested on macOS or Linux.
 
-## アンインストール
+## Uninstall
 
 ```powershell
 code --uninstall-extension local.claude-usage-status
 ```
 
-## ライセンス
+## License
 
 [MIT](LICENSE)
