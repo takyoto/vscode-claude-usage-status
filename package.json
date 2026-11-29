@@ -1,0 +1,48 @@
+{
+  "name": "claude-usage-status",
+  "displayName": "Claude Usage Status",
+  "description": "Claude Code の使用率（5時間枠・週）をステータスバーに表示する",
+  "version": "0.0.1",
+  "publisher": "local",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/takyoto/vscode-claude-usage-status.git"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "claudeUsageStatus.refresh",
+        "title": "Claude Usage Status: 使用率を取得"
+      }
+    ],
+    "configuration": {
+      "title": "Claude Usage Status",
+      "properties": {
+        "claudeUsageStatus.minIntervalMinutes": {
+          "type": "number",
+          "default": 10,
+          "minimum": 1,
+          "description": "使用率を取得する最短の間隔（分）。前回の取得からこの時間が経つまでは、claude -p /usage を実行しません。"
+        },
+        "claudeUsageStatus.warnPercent": {
+          "type": "number",
+          "default": 80,
+          "description": "5時間枠か週の使用率がこの値（%）以上になったら、ステータスバーの表示を警告色にします。"
+        },
+        "claudeUsageStatus.claudePath": {
+          "type": "string",
+          "default": "claude",
+          "description": "claude コマンドのパス。PATH が通っていれば変更不要です。"
+        }
+      }
+    }
+  }
+}
