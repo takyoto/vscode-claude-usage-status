@@ -1,8 +1,8 @@
-// Claude Code の使用率（5時間枠・週）をステータスバーに表示する拡張機能。
+// Show Claude Code plan usage (5-hour and weekly) in the VS Code status bar.
 //
-// 1. ~/.claude/projects/ の会話ログが更新されたら「Claude が動いた」とみなす
-// 2. 動きが止まってから少し待ち、claude -p /usage を実行する（トークンは消費しない）
-// 3. 前回の実行から minIntervalMinutes 分が経っていなければ実行しない
+// 1. Treat an update of a conversation log under ~/.claude/projects/ as "Claude Code was active"
+// 2. Wait until the writes stop, then run `claude -p /usage` (this uses no tokens)
+// 3. Skip the run if minIntervalMinutes have not passed since the last run
 const vscode = require("vscode");
 const cp = require("child_process");
 const fs = require("fs");
@@ -10,16 +10,47 @@ const os = require("os");
 const path = require("path");
 
 const SECTION = "claudeUsageStatus";
-const QUIET_MS = 15 * 1000; // 会話ログの書き込みが止まってから取得するまでの待ち時間
+const QUIET_MS = 15 * 1000; // How long the logs must stay unchanged before fetching
 const PATTERNS = {
   fiveHour: /Current session: (\d+)% used · resets (.+)/,
   sevenDay: /Current week \(all models\): (\d+)% used · resets (.+)/,
 };
 
+const MESSAGES = {
+  en: {
+    title: "**Claude usage**",
+    fiveHour: "5-hour: {0} (resets {1})",
+    sevenDay: "Weekly: {0} (resets {1})",
+    fetched: "Fetched: {0}",
+    justNow: "less than a minute ago",
+    minutesAgo: "{0} min ago",
+    nextFetch: "Next fetch allowed in: about {0} min",
+    lastError: "Last error: {0}",
+    clickToFetch: "Click to fetch now",
+    tooSoon: "Fetched recently, so it will not fetch for about {0} more min (setting: {1})",
+    parseError: "Could not read the usage from the /usage output",
+    watchError: "Cannot watch the conversation logs: {0}",
+  },
+  ja: {
+    title: "**Claude の使用率**",
+    fiveHour: "5時間枠：{0}（リセット：{1}）",
+    sevenDay: "週：{0}（リセット：{1}）",
+    fetched: "取得：{0}",
+    justNow: "1分以内",
+    minutesAgo: "{0}分前",
+    nextFetch: "次に取得できるまで：約{0}分",
+    lastError: "前回のエラー：{0}",
+    clickToFetch: "クリックで取得します",
+    tooSoon: "前回の取得から間もないため、あと約{0}分は取得しません（設定：{1}）",
+    parseError: "/usage の出力から使用率を読み取れませんでした",
+    watchError: "会話ログを監視できません：{0}",
+  },
+};
+
 let item;
-let statePath; // 取得結果と最後に実行した時刻。VS Code のウィンドウが複数あっても共有される
+let statePath; // Fetched result and last run time, shared by all VS Code windows
 let running = false;
-let activitySinceRun = false; // 前回の実行のあとに Claude が動いたか
+let activitySinceRun = false; // Whether Claude Code was active after the last run
 let quietTimer;
 let cooldownTimer;
 
@@ -29,6 +60,18 @@ function config() {
 
 function minIntervalMs() {
   return Math.max(1, config().get("minIntervalMinutes", 10)) * 60 * 1000;
+}
+
+// "auto" follows the VS Code display language: Japanese for "ja", English otherwise
+function language() {
+  const setting = config().get("language", "auto");
+  if (setting === "en" || setting === "ja") return setting;
+  return vscode.env.language.startsWith("ja") ? "ja" : "en";
+}
+
+function t(key, ...args) {
+  const text = MESSAGES[language()][key] ?? MESSAGES.en[key];
+  return text.replace(/\{(\d+)\}/g, (_, i) => String(args[Number(i)]));
 }
 
 function readState() {
@@ -79,7 +122,7 @@ async function fetchUsage() {
   if (running) return;
   const wait = msUntilAllowed();
   if (wait > 0) {
-    // 間隔が空いていないときは、空いた時点で取得するように予約だけする
+    // Too soon: only schedule a fetch for when the interval has passed
     clearTimeout(cooldownTimer);
     cooldownTimer = setTimeout(() => activitySinceRun && fetchUsage(), wait + 1000);
     return;
@@ -87,7 +130,7 @@ async function fetchUsage() {
 
   running = true;
   activitySinceRun = false;
-  // 失敗したときも連続で実行しないように、実行する前に時刻を記録する
+  // Record the run time before running, so failures are not retried right away
   writeState({ lastRunAt: Date.now() });
   render();
   try {
@@ -95,10 +138,10 @@ async function fetchUsage() {
     if (usage.fiveHour || usage.sevenDay) {
       writeState({ usage, fetchedAt: Date.now(), error: null });
     } else {
-      writeState({ error: "/usage の出力から使用率を読み取れませんでした" });
+      writeState({ error: { key: "parseError" } });
     }
   } catch (e) {
-    writeState({ error: String(e.message ?? e) });
+    writeState({ error: { detail: String(e.message ?? e) } });
   } finally {
     running = false;
     render();
@@ -114,7 +157,13 @@ function onClaudeActivity(filename) {
 
 function minutesAgo(ms) {
   const min = Math.floor((Date.now() - ms) / 60000);
-  return min < 1 ? "1分以内" : `${min}分前`;
+  return min < 1 ? t("justNow") : t("minutesAgo", min);
+}
+
+function errorText(error) {
+  if (!error) return null;
+  if (typeof error === "string") return error; // state.json written by an older version
+  return error.key ? t(error.key, error.detail) : error.detail;
 }
 
 function render() {
@@ -136,16 +185,17 @@ function render() {
       ? new vscode.ThemeColor("statusBarItem.warningBackground")
       : undefined;
 
-  const lines = ["**Claude の使用率**", ""];
+  const lines = [t("title"), ""];
   if (u) {
-    lines.push(`- 5時間枠：${pct(u.fiveHour)}（リセット：${u.fiveHour?.resets ?? "-"}）`);
-    lines.push(`- 週：${pct(u.sevenDay)}（リセット：${u.sevenDay?.resets ?? "-"}）`);
-    lines.push("", `取得：${minutesAgo(state.fetchedAt)}`);
+    lines.push(`- ${t("fiveHour", pct(u.fiveHour), u.fiveHour?.resets ?? "-")}`);
+    lines.push(`- ${t("sevenDay", pct(u.sevenDay), u.sevenDay?.resets ?? "-")}`);
+    lines.push("", t("fetched", minutesAgo(state.fetchedAt)));
   }
   const wait = msUntilAllowed();
-  if (wait > 0) lines.push("", `次に取得できるまで：約${Math.ceil(wait / 60000)}分`);
-  if (state.error) lines.push("", `前回のエラー：${state.error}`);
-  lines.push("", "クリックで取得します");
+  if (wait > 0) lines.push("", t("nextFetch", Math.ceil(wait / 60000)));
+  const error = errorText(state.error);
+  if (error) lines.push("", t("lastError", error));
+  lines.push("", t("clickToFetch"));
   item.tooltip = new vscode.MarkdownString(lines.join("\n"));
 }
 
@@ -162,7 +212,7 @@ function activate(context) {
       const wait = msUntilAllowed();
       if (wait > 0) {
         vscode.window.showInformationMessage(
-          `前回の取得から間もないため、あと約${Math.ceil(wait / 60000)}分は取得しません（設定：${SECTION}.minIntervalMinutes）`
+          t("tooSoon", Math.ceil(wait / 60000), `${SECTION}.minIntervalMinutes`)
         );
         return;
       }
@@ -174,7 +224,7 @@ function activate(context) {
     })
   );
 
-  // Claude Code の会話ログを監視する（CLI でも拡張機能でも書き込まれる）
+  // Watch the Claude Code conversation logs (written by both the CLI and the VS Code extension)
   const projectsDir = path.join(os.homedir(), ".claude", "projects");
   try {
     const watcher = fs.watch(projectsDir, { recursive: true }, (_event, filename) =>
@@ -182,20 +232,20 @@ function activate(context) {
     );
     context.subscriptions.push({ dispose: () => watcher.close() });
   } catch (e) {
-    writeState({ error: `会話ログを監視できません：${e.message}` });
+    writeState({ error: { key: "watchError", detail: e.message } });
   }
 
-  // 別のウィンドウが取得した結果も反映する
+  // Reflect results fetched by other windows
   fs.watchFile(statePath, { interval: 5000 }, () => render());
   context.subscriptions.push({ dispose: () => fs.unwatchFile(statePath) });
 
-  // 「○分前」の表示を更新する
+  // Refresh the "N min ago" text
   const ticker = setInterval(render, 60 * 1000);
   context.subscriptions.push({ dispose: () => clearInterval(ticker) });
 
   render();
   activitySinceRun = true;
-  fetchUsage(); // 起動時に1回（間隔が空いていなければ予約だけ）
+  fetchUsage(); // Fetch once on startup (or just schedule it if it is too soon)
 }
 
 function deactivate() {

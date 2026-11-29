@@ -1,0 +1,11 @@
+{
+  "description": "Claude Code の使用率（5時間枠・週）をステータスバーに表示する",
+  "command.refresh": "Claude Usage Status: 使用率を取得",
+  "config.minIntervalMinutes": "使用率を取得する最短の間隔（分）。前回の取得からこの時間が経つまでは、claude -p /usage を実行しません。",
+  "config.warnPercent": "5時間枠か週の使用率がこの値（%）以上になったら、ステータスバーの表示を警告色にします。",
+  "config.claudePath": "claude コマンドのパス。PATH が通っていれば変更不要です。",
+  "config.language": "ツールチップやメッセージの言語。",
+  "config.language.auto": "VS Code の表示言語に合わせる（日本語なら日本語、それ以外は英語）",
+  "config.language.en": "英語",
+  "config.language.ja": "日本語"
+}

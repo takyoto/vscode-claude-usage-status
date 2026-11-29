@@ -1,8 +1,8 @@
 {
   "name": "claude-usage-status",
   "displayName": "Claude Usage Status",
-  "description": "Claude Code の使用率（5時間枠・週）をステータスバーに表示する",
-  "version": "0.0.1",
+  "description": "%description%",
+  "version": "0.0.2",
   "publisher": "local",
   "license": "MIT",
   "repository": {
@@ -20,7 +20,7 @@
     "commands": [
       {
         "command": "claudeUsageStatus.refresh",
-        "title": "Claude Usage Status: 使用率を取得"
+        "title": "%command.refresh%"
       }
     ],
     "configuration": {
@@ -30,17 +30,32 @@
           "type": "number",
           "default": 10,
           "minimum": 1,
-          "description": "使用率を取得する最短の間隔（分）。前回の取得からこの時間が経つまでは、claude -p /usage を実行しません。"
+          "description": "%config.minIntervalMinutes%"
         },
         "claudeUsageStatus.warnPercent": {
           "type": "number",
           "default": 80,
-          "description": "5時間枠か週の使用率がこの値（%）以上になったら、ステータスバーの表示を警告色にします。"
+          "description": "%config.warnPercent%"
         },
         "claudeUsageStatus.claudePath": {
           "type": "string",
           "default": "claude",
-          "description": "claude コマンドのパス。PATH が通っていれば変更不要です。"
+          "description": "%config.claudePath%"
+        },
+        "claudeUsageStatus.language": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "en",
+            "ja"
+          ],
+          "enumDescriptions": [
+            "%config.language.auto%",
+            "%config.language.en%",
+            "%config.language.ja%"
+          ],
+          "default": "auto",
+          "description": "%config.language%"
         }
       }
     }

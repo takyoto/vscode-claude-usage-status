@@ -29,7 +29,7 @@ Claude Code の使用率（5時間枠・週）を、VS Code のステータス�
 git clone https://github.com/takyoto/vscode-claude-usage-status.git
 cd vscode-claude-usage-status
 npx --yes @vscode/vsce@3.6.0 package
-code --install-extension claude-usage-status-0.0.1.vsix
+code --install-extension claude-usage-status-0.0.2.vsix
 ```
 
 インストールしたら、コマンドパレットで「Developer: Reload Window」を実行してください。
@@ -41,6 +41,9 @@ code --install-extension claude-usage-status-0.0.1.vsix
 | `claudeUsageStatus.minIntervalMinutes` | 10 | 取得の最短間隔（分） |
 | `claudeUsageStatus.warnPercent` | 80 | 5時間枠か週の使用率がこの値（%）以上で、警告色にする |
 | `claudeUsageStatus.claudePath` | `claude` | `claude` コマンドのパス |
+| `claudeUsageStatus.language` | `auto` | ツールチップやメッセージの言語。`auto`（VS Code の表示言語に合わせる）、`en`、`ja` |
+
+設定画面の説明やコマンド名は、VS Code の表示言語（英語か日本語）に合わせて切り替わります。
 
 ステータスバーの表示をクリックすると、その場で取得します（前回の取得から最短間隔が経っていないときは、残り時間を表示します）。
 

@@ -1,0 +1,11 @@
+{
+  "description": "Show Claude Code plan usage (5-hour and weekly) in the status bar",
+  "command.refresh": "Claude Usage Status: Fetch usage",
+  "config.minIntervalMinutes": "Minimum interval between fetches (minutes). `claude -p /usage` is not run until this much time has passed since the last run.",
+  "config.warnPercent": "Show the status bar item in a warning color when the 5-hour or weekly usage is at or above this percentage.",
+  "config.claudePath": "Path to the claude command. No need to change it if claude is on your PATH.",
+  "config.language": "Language of the tooltip and messages.",
+  "config.language.auto": "Follow the VS Code display language (Japanese for Japanese, English otherwise)",
+  "config.language.en": "English",
+  "config.language.ja": "Japanese"
+}

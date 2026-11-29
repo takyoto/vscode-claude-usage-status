@@ -29,7 +29,7 @@ It appears in the bottom-right of the status bar like `5h 17% · 7d 7%`.
 git clone https://github.com/takyoto/vscode-claude-usage-status.git
 cd vscode-claude-usage-status
 npx --yes @vscode/vsce@3.6.0 package
-code --install-extension claude-usage-status-0.0.1.vsix
+code --install-extension claude-usage-status-0.0.2.vsix
 ```
 
 After installing, run "Developer: Reload Window" from the Command Palette.
@@ -41,6 +41,9 @@ After installing, run "Developer: Reload Window" from the Command Palette.
 | `claudeUsageStatus.minIntervalMinutes` | 10 | Minimum interval between fetches (minutes) |
 | `claudeUsageStatus.warnPercent` | 80 | Show a warning color when the 5-hour or weekly usage is at or above this percentage |
 | `claudeUsageStatus.claudePath` | `claude` | Path to the `claude` command |
+| `claudeUsageStatus.language` | `auto` | Language of the tooltip and messages: `auto` (follow the VS Code display language), `en`, or `ja` |
+
+The settings UI and command names follow the VS Code display language (English or Japanese).
 
 Click the status bar item to fetch right away. If the minimum interval has not passed since the last fetch, it shows the remaining time instead.
 
